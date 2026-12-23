@@ -176,20 +176,19 @@ const topStar = genTopStarPoints();
 const all = tree.concat(ground, stars);
 const snow2d = initSnow2d();
 
-// ---------- 绕树旋转上升的紫色粒子 ----------
-const ORBIT_N = 1100;
+// ---------- 绕树旋转上升的大颗紫色粒子（几颗光球） ----------
+const ORBIT_N = 7;
 const PURPLES = [[178, 92, 255], [204, 140, 255], [150, 62, 246], [226, 176, 255], [186, 104, 255], [132, 48, 232]];
 const orbit = [];
 for (let i = 0; i < ORBIT_N; i++) {
   orbit.push({
-    p: Math.random(),
-    spd: 0.05 + Math.random() * 0.05,
+    p: i / ORBIT_N + Math.random() * 0.08,
+    spd: 0.065 + Math.random() * 0.03,
     th: Math.random() * TAU,
-    turns: 1.4 + Math.random() * 1.6,
-    rot: 0.25 + Math.random() * 0.45,
-    wob: Math.random() * 0.16,
-    ph: Math.random() * TAU,
-    c: PURPLES[Math.floor(Math.random() * PURPLES.length)]
+    turns: 1.1 + Math.random() * 0.9,
+    rot: 0.15 + Math.random() * 0.2,
+    R: 0.32 + Math.random() * 0.14,
+    c: PURPLES[i % PURPLES.length]
   });
 }
 
@@ -239,18 +238,47 @@ function frame(now) {
     const size = Math.max(1, Math.trunc(3.6 - pr[2] * 0.13));
     addPx(pr[0], pr[1], size, p[3][0], p[3][1], p[3][2]);
   }
-  // 紫色粒子：绕树旋转、从树底螺旋升到树顶，到顶后回到底部重来（生生不息）
+  // 几颗大紫色光球：绕树盘旋、由底向顶（到顶回到底部循环），带拖尾
   for (let k = 0; k < orbit.length; k++) {
     const o = orbit[k];
-    const h = (o.p + tSec * o.spd) % 1;
+    const h0 = (o.p + tSec * o.spd) % 1;
+    // 拖尾
+    for (let j = 7; j >= 1; j--) {
+      const h = h0 - j * 0.008;
+      if (h < 0) continue;
+      const y = 0.2 + h * (TREE_HEIGHT - 0.3);
+      const rad = (1 - h) * 3.9 + 0.95;
+      const a = o.th + h * o.turns * TAU + tSec * o.rot;
+      const pr = project(Math.cos(a) * rad, y, Math.sin(a) * rad);
+      if (!pr) continue;
+      const fade = Math.min(1, h * 10) * Math.min(1, (1 - h) * 10);
+      const w = (1 - j / 8) * 0.8 * fade;
+      addPx(pr[0], pr[1], 3, Math.trunc(o.c[0] * w), Math.trunc(o.c[1] * w), Math.trunc(o.c[2] * w));
+    }
+    // 头部光球
+    const h = h0;
     const y = 0.2 + h * (TREE_HEIGHT - 0.3);
-    const rad = (1 - h) * 3.9 + 0.95 + o.wob * Math.sin(h * 9 + o.ph);
+    const rad = (1 - h) * 3.9 + 0.95;
     const a = o.th + h * o.turns * TAU + tSec * o.rot;
     const pr = project(Math.cos(a) * rad, y, Math.sin(a) * rad);
     if (!pr) continue;
-    const fade = Math.min(1, h * 9) * Math.min(1, (1 - h) * 9);
-    const size = Math.max(2, Math.trunc(4.6 - pr[2] * 0.13));
-    addPx(pr[0], pr[1], size, Math.trunc(o.c[0] * fade), Math.trunc(o.c[1] * fade), Math.trunc(o.c[2] * fade));
+    const f = (HEIGHT * 0.63) / pr[2];
+    const R = Math.max(5, Math.round(o.R * f));
+    const fade = Math.min(1, h * 10) * Math.min(1, (1 - h) * 10);
+    for (let dy = -R; dy <= R; dy++) {
+      for (let dx = -R; dx <= R; dx++) {
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > R) continue;
+        const w = Math.pow(1 - d / R, 1.5) * fade;
+        if (w < 0.02) continue;
+        const x = pr[0] + dx, yy = pr[1] + dy;
+        if (x < 0 || yy < 0 || x >= WIDTH || yy >= HEIGHT) continue;
+        const idx = (yy * WIDTH + x) * 4;
+        buf[idx] = Math.max(buf[idx], Math.min(255, Math.trunc(o.c[0] * w + 110 * w * w)));
+        buf[idx + 1] = Math.max(buf[idx + 1], Math.min(255, Math.trunc(o.c[1] * w + 90 * w * w)));
+        buf[idx + 2] = Math.max(buf[idx + 2], Math.min(255, Math.trunc(o.c[2] * w + 120 * w * w)));
+      }
+    }
   }
   // 树顶五角星（屏幕空间，始终正对镜头、不随树旋转）
   const topProj = project(0, TREE_HEIGHT + 0.45, 0);
