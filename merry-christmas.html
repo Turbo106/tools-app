@@ -177,7 +177,7 @@ const all = tree.concat(ground, stars);
 const snow2d = initSnow2d();
 
 // ---------- 绕树旋转上升的大颗紫色粒子（几颗光球） ----------
-const ORBIT_N = 7;
+const ORBIT_N = 10;
 const PURPLES = [[178, 92, 255], [204, 140, 255], [150, 62, 246], [226, 176, 255], [186, 104, 255], [132, 48, 232]];
 const orbit = [];
 for (let i = 0; i < ORBIT_N; i++) {
@@ -187,7 +187,7 @@ for (let i = 0; i < ORBIT_N; i++) {
     th: Math.random() * TAU,
     turns: 1.1 + Math.random() * 0.9,
     rot: 0.15 + Math.random() * 0.2,
-    R: 0.32 + Math.random() * 0.14,
+    R: 0.42 + Math.random() * 0.16,
     c: PURPLES[i % PURPLES.length]
   });
 }
