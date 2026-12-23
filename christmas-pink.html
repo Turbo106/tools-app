@@ -95,13 +95,13 @@ function genStarPoints() {
   return pts;
 }
 
-// ---------- 树顶 3D 五角星 ----------
+// ---------- 树顶五角星（2D，始终正面朝镜头） ----------
 function genTopStarPoints() {
   const pts = [];
-  const R = 1.0, r = 0.40, cy = TREE_HEIGHT + 0.45;
+  const R = 1.05, r = 0.42;
   const verts = [];
   for (let i = 0; i < 10; i++) {
-    const a = (-90 + i * 36) * Math.PI / 180;
+    const a = (90 + i * 36) * Math.PI / 180;
     const rad = (i % 2 === 0) ? R : r;
     verts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
   }
@@ -114,14 +114,13 @@ function genTopStarPoints() {
     return c;
   };
   while (pts.length < HEART_POINTS) {
-    const x = rnd(-1.25, 1.25), y = rnd(-1.25, 1.25);
+    const x = rnd(-R, R), y = rnd(-R, R);
     if (!insideStar(x, y)) continue;
-    const wz = rnd(-0.16, 0.16);
     const dist = Math.hypot(x, y);
     const factor = Math.max(0.4, 1.15 - 0.55 * dist);
     const g = Math.max(170, Math.min(255, Math.trunc(215 * factor + 30)));
     const b = Math.max(60, Math.min(220, Math.trunc(140 * factor + 40)));
-    pts.push([x, cy + y, wz, [255, g, b]]);
+    pts.push([x, y, [255, g, b]]);
   }
   return pts;
 }
@@ -174,7 +173,7 @@ const tree = genTreePoints();
 const ground = genGroundPoints();
 const stars = genStarPoints();
 const topStar = genTopStarPoints();
-const all = tree.concat(ground, stars, topStar);
+const all = tree.concat(ground, stars);
 const snow2d = initSnow2d();
 
 let angle = 0, last = performance.now();
@@ -221,6 +220,16 @@ function frame(now) {
     if (!pr) continue;
     const size = Math.max(1, Math.trunc(3.6 - pr[2] * 0.13));
     addPx(pr[0], pr[1], size, p[3][0], p[3][1], p[3][2]);
+  }
+  // 树顶五角星（屏幕空间，始终正对镜头、不随树旋转）
+  const topProj = project(0, TREE_HEIGHT + 0.45, 0);
+  if (topProj) {
+    const fStar = (HEIGHT * 0.63) / topProj[2];
+    for (let k = 0; k < topStar.length; k++) {
+      const q = topStar[k];
+      addPx(Math.trunc(topProj[0] + q[0] * fStar), Math.trunc(topProj[1] - q[1] * fStar),
+            2, q[2][0], q[2][1], q[2][2]);
+    }
   }
   ctx.putImageData(img, 0, 0);
 
