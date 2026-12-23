@@ -176,7 +176,24 @@ const topStar = genTopStarPoints();
 const all = tree.concat(ground, stars);
 const snow2d = initSnow2d();
 
-let angle = 0, last = performance.now();
+// ---------- 绕树旋转上升的紫色粒子 ----------
+const ORBIT_N = 1100;
+const PURPLES = [[178, 92, 255], [204, 140, 255], [150, 62, 246], [226, 176, 255], [186, 104, 255], [132, 48, 232]];
+const orbit = [];
+for (let i = 0; i < ORBIT_N; i++) {
+  orbit.push({
+    p: Math.random(),
+    spd: 0.05 + Math.random() * 0.05,
+    th: Math.random() * TAU,
+    turns: 1.4 + Math.random() * 1.6,
+    rot: 0.25 + Math.random() * 0.45,
+    wob: Math.random() * 0.16,
+    ph: Math.random() * TAU,
+    c: PURPLES[Math.floor(Math.random() * PURPLES.length)]
+  });
+}
+
+let angle = 0, last = performance.now(), tSec = 0;
 
 function addPx(sx, sy, size, r, g, b) {
   if (size <= 1) {
@@ -207,6 +224,7 @@ function addPx(sx, sy, size, r, g, b) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  tSec += dt;
 
   // 清屏
   buf.fill(0);
@@ -220,6 +238,19 @@ function frame(now) {
     if (!pr) continue;
     const size = Math.max(1, Math.trunc(3.6 - pr[2] * 0.13));
     addPx(pr[0], pr[1], size, p[3][0], p[3][1], p[3][2]);
+  }
+  // 紫色粒子：绕树旋转、从树底螺旋升到树顶，到顶后回到底部重来（生生不息）
+  for (let k = 0; k < orbit.length; k++) {
+    const o = orbit[k];
+    const h = (o.p + tSec * o.spd) % 1;
+    const y = 0.2 + h * (TREE_HEIGHT - 0.3);
+    const rad = (1 - h) * 3.9 + 0.95 + o.wob * Math.sin(h * 9 + o.ph);
+    const a = o.th + h * o.turns * TAU + tSec * o.rot;
+    const pr = project(Math.cos(a) * rad, y, Math.sin(a) * rad);
+    if (!pr) continue;
+    const fade = Math.min(1, h * 9) * Math.min(1, (1 - h) * 9);
+    const size = Math.max(2, Math.trunc(4.6 - pr[2] * 0.13));
+    addPx(pr[0], pr[1], size, Math.trunc(o.c[0] * fade), Math.trunc(o.c[1] * fade), Math.trunc(o.c[2] * fade));
   }
   // 树顶五角星（屏幕空间，始终正对镜头、不随树旋转）
   const topProj = project(0, TREE_HEIGHT + 0.45, 0);
@@ -237,7 +268,7 @@ function frame(now) {
   ctx.font = 'italic 46px "Monotype Corsiva","Brush Script MT","Segoe Script",cursive';
   ctx.fillStyle = '#fff';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('Merry Christmas', 40, HEIGHT / 3 + 46);
+  ctx.fillText('Merry Christmas to禹舒文🦁', 40, HEIGHT / 3 + 46);
 
   // 前景大雪花
   updateSnow2d(snow2d, dt);
